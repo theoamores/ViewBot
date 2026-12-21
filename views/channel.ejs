@@ -1,0 +1,31 @@
+<%- include('partials/shell-top', { title: current.name }) %>
+<div class="reader">
+  <section class="stream" aria-label="Messages">
+    <header class="title">
+      <% if (parent && parent.type !== 4) { %><a href="/g/<%= guild.id %>/c/<%= parent.id %>"><%= parent.name %></a> / <% } %><h1><%= current.name %></h1>
+      <%- include('partials/tabs', { tab: 'messages' }) %>
+    </header>
+    <div class="scroll" data-live="<%= live ? 1 : 0 %>" tabindex="0">
+      <% if (current.state === 'denied') { %><p class="note">Le bot n’a pas accès à ce salon. Donne-lui « Voir le salon » et « Voir l’historique des messages », puis relance un scan.</p>
+      <% } else if (!messages.length) { %><p class="note"><%= current.complete ? 'Aucun message dans ce salon.' : 'Le scan de ce salon n’a pas encore commencé.' %></p><% } %>
+      <%- include('partials/messages', { messages, target }) %>
+    </div>
+    <a class="button latest" href="/g/<%= guild.id %>/c/<%= current.id %>"<% if (live) { %> hidden<% } %>>Derniers messages</a>
+  </section>
+  <aside aria-label="Fiche du salon">
+    <h2>Fiche du salon</h2>
+    <% if (current.topic) { %><p class="topic"><%= current.topic %></p><% } %>
+    <dl>
+      <dt>Messages</dt><dd><%= fmt.number(counts.get(current.id)) %></dd>
+      <dt>Historique</dt><dd><%= current.complete ? 'complet' : `${progress} %` %></dd>
+      <% if (first) { %><dt><%= current.complete ? 'Premier message' : 'Remonté jusqu’au' %></dt><dd><a href="/g/<%= guild.id %>/c/<%= current.id %>?around=<%= first %>"><%= fmt.dateOf(first) %></a></dd><% } %>
+    </dl>
+    <% if (first) { %>
+    <form class="goto"><label for="date">Aller à une date</label><div><input id="date" type="date" name="date" required><button class="quiet" type="submit">Aller</button></div></form>
+    <h3>Exporter ce salon</h3>
+    <p class="exports"><a href="/g/<%= guild.id %>/c/<%= current.id %>/export/txt">Texte</a> <a href="/g/<%= guild.id %>/c/<%= current.id %>/export/json">JSON</a></p>
+    <% } %>
+    <% if (authors.length) { %><h3>Les plus actifs</h3><ol><% for (const a of authors) { %><li><a href="/g/<%= guild.id %>/u/<%= a.id %>"><%= a.name %></a><small><%= fmt.number(a.n) %></small></li><% } %></ol><% } %>
+  </aside>
+</div>
+<%- include('partials/shell-end') %>

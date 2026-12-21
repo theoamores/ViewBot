@@ -1,0 +1,8 @@
+<div class="embed">
+  <% if (e.author) { %><div class="embed-author"><%= e.author %></div><% } %>
+  <% if (e.title) { %><div class="embed-title"><% if (e.url) { %><a href="<%= e.url %>" target="_blank" rel="noopener noreferrer"><%= e.title %></a><% } else { %><%= e.title %><% } %></div><% } %>
+  <% if (e.html) { %><div class="text"><%- e.html %></div><% } %>
+  <% if (e.fields.length) { %><dl class="fields"><% for (const f of e.fields) { %><div class="<%= f.inline ? '' : 'wide' %>"><dt><%= f.name %></dt><dd class="text"><%- f.html %></dd></div><% } %></dl><% } %>
+  <% if (e.image) { %><img class="embed-image" src="<%= e.image %>" alt="" loading="lazy"><% } %>
+  <% if (e.footer) { %><div class="embed-footer"><%= e.footer %></div><% } %>
+</div>

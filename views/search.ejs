@@ -1,0 +1,18 @@
+<%- include('partials/shell-top', { title: 'Recherche' }) %>
+<div class="page">
+  <h1>Recherche</h1>
+  <form class="filters" action="/g/<%= guild.id %>/search">
+    <label class="grow">Mots<input type="search" name="q" value="<%= query %>"></label>
+    <label>Auteur<input name="author" value="<%= criteria.author %>" autocomplete="off"></label>
+    <label>Salon<input name="channel" value="<%= criteria.channel %>" list="channel-names" autocomplete="off"></label>
+    <datalist id="channel-names"><% for (const g of groups) for (const c of g.channels) { %><option value="<%= c.name %>"><% } %></datalist>
+    <label>Du<input type="date" name="from" value="<%= criteria.from %>"></label>
+    <label>Au<input type="date" name="to" value="<%= criteria.to %>"></label>
+    <label class="check"><input type="checkbox" name="files" value="1"<% if (criteria.files) { %> checked<% } %>> Avec fichier</label>
+    <button class="button" type="submit">Rechercher</button>
+  </form>
+  <% if (!results.length) { %><p class="note"><%= valid ? 'Aucun message ne correspond. Essaie avec moins de filtres.' : 'Tape quelques mots ou choisis un filtre.' %></p><% } %>
+  <%- include('partials/results', { results, terms: criteria.text }) %>
+  <% if (next) { %><a class="button" href="?<%= new URLSearchParams({ q: criteria.text, author: criteria.author, channel: criteria.channel, from: criteria.from, to: criteria.to, files: criteria.files ? '1' : '', before: next }) %>">Résultats plus anciens</a><% } %>
+</div>
+<%- include('partials/shell-end') %>

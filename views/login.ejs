@@ -1,0 +1,8 @@
+<%- include('partials/head', { title: 'Connexion' }) %>
+<body class="solo"><main>
+  <img src="/static/icon.svg" alt="" width="56" height="56">
+  <h1>ViewBot</h1>
+  <p>Archive privée, réservée au développeur.</p>
+  <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
+  <a class="button" href="/auth/start">Se connecter avec Discord</a>
+</main></body></html>

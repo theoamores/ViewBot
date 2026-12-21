@@ -1,0 +1,9 @@
+<%- include('partials/shell-top', { title: `${tab === 'pins' ? 'Épinglés' : 'Fichiers'} de ${current.name}` }) %>
+<div class="page">
+  <h1><%= current.name %></h1>
+  <%- include('partials/tabs', { tab }) %>
+  <% if (!results.length) { %><p class="note"><%= tab === 'pins' ? 'Aucun message épinglé dans l’archive de ce salon.' : 'Aucun fichier dans l’archive de ce salon.' %></p><% } %>
+  <%- include('partials/results', { results }) %>
+  <% if (next) { %><a class="button" href="?before=<%= next %>">Plus anciens</a><% } %>
+</div>
+<%- include('partials/shell-end') %>

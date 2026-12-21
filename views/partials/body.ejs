@@ -1,0 +1,12 @@
+<% if (m.html) { %><div class="text"><%- m.html %><% if (m.edited) { %> <small class="edited">modifié</small><% } %></div><% } %>
+<% if (m.forward) { %><div class="forward"><small>Message transféré</small><div class="text"><%- m.forward.html %></div><% for (const e of m.forward.embeds) { %><%- include('embed', { e }) %><% } %></div><% } %>
+<% if (m.files.length) { %><div class="files"><% for (const f of m.files) { %>
+  <% if (f.kind === 'image') { %><a class="shot" href="<%= f.href %>" target="_blank" rel="noopener"><img src="<%= f.href %>" alt="<%= f.alt %>" loading="lazy"<% if (f.width) { %> width="<%= f.width %>" height="<%= f.height %>"<% } %>></a>
+  <% } else if (f.kind === 'video') { %><video src="<%= f.href %>" controls preload="none"></video>
+  <% } else if (f.kind === 'audio') { %><audio src="<%= f.href %>" controls preload="none"></audio>
+  <% } else { %><a class="file" href="<%= f.href %>" target="_blank" rel="noopener"><span><%= f.name %></span><small><%= f.size %></small></a><% } %>
+<% } %></div><% } %>
+<% for (const e of m.embeds) { %><%- include('embed', { e }) %><% } %>
+<% if (m.poll) { %><div class="embed"><div class="embed-title"><%= m.poll.question %></div><ul><% for (const a of m.poll.answers) { %><li><%= a %></li><% } %></ul></div><% } %>
+<% for (const s of m.stickers) { %><div class="sticker">Autocollant : <%= s %></div><% } %>
+<% if (m.reactions.length) { %><div class="reactions"><% for (const r of m.reactions) { %><span><%- r.html %> <%= r.count %></span><% } %></div><% } %>

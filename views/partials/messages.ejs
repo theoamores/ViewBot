@@ -1,0 +1,15 @@
+<% for (const m of messages) { %>
+<% if (m.day) { %><h2 class="day" data-day="<%= m.dayKey %>"><span><%= m.day %></span></h2><% } %>
+<article class="entry<%= m.grouped ? ' grouped' : '' %><%= m.system ? ' system' : '' %><%= m.id === target ? ' target' : '' %>" id="m<%= m.id %>" data-id="<%= m.id %>">
+  <a class="stamp" href="/g/<%= m.guildId %>/c/<%= m.channelId %>?around=<%= m.id %>" title="<%= m.full %>"><time datetime="<%= m.iso %>"><%= m.time %></time></a>
+  <% if (m.system) { %><div class="body"><strong><%= m.author.name %></strong> <%= m.system %><%- include('body', { m }) %></div>
+  <% } else { %>
+  <%- include('avatar', { author: m.author }) %>
+  <div class="body">
+    <% if (m.reply) { %><a class="reply" href="/g/<%= m.guildId %>/c/<%= m.channelId %>?around=<%= m.reply.id %>">En réponse à <b><%= m.reply.name %></b> <span><%= m.reply.content %></span></a><% } %>
+    <header><% if (m.profile) { %><a class="name" href="<%= m.profile %>"><%= m.author.name %></a><% } else { %><strong><%= m.author.name %></strong><% } %><% if (m.webhook) { %><i class="tag">webhook</i><% } else if (m.author.bot) { %><i class="tag">bot</i><% } %><% if (m.pinned) { %><i class="tag pin">épinglé</i><% } %></header>
+    <%- include('body', { m }) %>
+  </div>
+  <% } %>
+</article>
+<% } %>

@@ -1,0 +1,21 @@
+{
+  "name": "viewbot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Archive un serveur Discord et le consulte dans un dashboard privé",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0"
+  }
+}

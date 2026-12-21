@@ -1,0 +1,4 @@
+<ul class="results"<% if (locals.terms) { %> data-terms="<%= terms %>"<% } %>><% for (const m of results) { %><li>
+  <a class="where" href="/g/<%= guild.id %>/c/<%= m.channelId %>?around=<%= m.id %>"><b><%= m.channelName %></b> <time datetime="<%= m.iso %>"><%= m.full %></time></a>
+  <div class="entry"><%- include('avatar', { author: m.author }) %><div class="body"><header><% if (m.profile) { %><a class="name" href="<%= m.profile %>"><%= m.author.name %></a><% } else { %><strong><%= m.author.name %></strong><% } %></header><% if (m.system) { %><%= m.system %><% } %><%- include('body', { m }) %></div></div>
+</li><% } %></ul>

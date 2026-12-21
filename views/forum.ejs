@@ -1,0 +1,8 @@
+<%- include('partials/shell-top', { title: current.name }) %>
+<div class="page">
+  <h1><%= current.name %></h1>
+  <% if (current.topic) { %><p class="lead"><%= current.topic %></p><% } %>
+  <% if (!threads.length) { %><p class="note">Aucune discussion archivée ici.</p><% } %>
+  <ul class="cards"><% for (const t of threads) { %><li><a href="/g/<%= guild.id %>/c/<%= t.id %>"><b><%= t.name %></b><small><%= fmt.number(counts.get(t.id)) %> messages, ouvert le <%= fmt.dateOf(t.id) %></small></a></li><% } %></ul>
+</div>
+<%- include('partials/shell-end') %>

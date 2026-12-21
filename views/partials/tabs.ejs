@@ -1,0 +1,1 @@
+<nav class="tabs" aria-label="Contenu du salon"><% for (const [id, label, path] of [['messages', 'Messages', ''], ['pins', 'Épinglés', '/pins'], ['files', 'Fichiers', '/files']]) { %><a href="/g/<%= guild.id %>/c/<%= current.id %><%= path %>"<% if (tab === id) { %> aria-current="page"<% } %>><%= label %></a><% } %></nav>
