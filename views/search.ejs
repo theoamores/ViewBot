@@ -1,5 +1,5 @@
 <%- include('partials/shell-top', { title: 'Recherche' }) %>
-<div class="page">
+<%- include('partials/page-top') %>
   <h1>Recherche</h1>
   <form class="filters" action="/g/<%= guild.id %>/search">
     <label class="grow">Mots<input type="search" name="q" value="<%= query %>"></label>

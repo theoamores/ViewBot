@@ -1,0 +1,12 @@
+<%- include('partials/shell-top', { title: current.name }) %>
+<%- include('partials/title', { tab }) %>
+<div class="page under-title">
+  <% if (current.topic) { %><p class="lead topic"><%= current.topic %></p><% } %>
+  <% if (can.send && current.type === 15) { %><details class="new-post"><summary>Ouvrir une discussion</summary><form>
+    <label>Titre<input name="name" maxlength="100" required autocomplete="off"></label>
+    <label>Message<textarea name="content" rows="4" maxlength="2000" required></textarea></label>
+    <div><button type="submit" class="button">Publier</button> <small>Publié sous le nom de <%= botName %>.</small></div></form></details><% } %>
+  <% if (!threads.length) { %><p class="note">Aucune discussion archivée ici.</p><% } %>
+  <ul class="inbox"><% for (const t of threads) { %><li><a href="/g/<%= guild.id %>/c/<%= t.id %>" data-inbox="<%= t.id %>"><span class="inbox-main"><b><%= t.name %></b><span class="new-badge" hidden>nouveau</span><span class="snippet">Ouvert le <%= fmt.dateOf(t.id) %></span></span><span><%= fmt.number(counts.get(t.id)) %> messages</span></a></li><% } %></ul>
+</div>
+<%- include('partials/shell-end') %>

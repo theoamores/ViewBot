@@ -21,13 +21,25 @@ Dashboard : http://localhost:3000
 - **Données** : tout est dans `data/`, non chiffré. Ne partage ni ce dossier ni `.env`.
 - **Mise en ligne** : passe par un proxy HTTPS, change `BASE_URL` et la redirection OAuth2.
 
+## Écrire depuis le dashboard
+
+- Les messages partent **sous le nom du bot**. Discord interdit d'automatiser un compte personnel.
+- Le bot a besoin de « Envoyer des messages », « Envoyer des messages dans les fils », « Joindre des fichiers » et « Ajouter des réactions ».
+- Tu peux répondre, réagir, joindre jusqu'à 10 Mo de fichiers et ouvrir une discussion dans un forum.
+- Seuls les messages du bot peuvent être modifiés ou supprimés.
+- `@everyone`, `@here` et les rôles ne notifient jamais personne depuis ViewBot.
+
 ## Recherche
 
-`mot`, `de:pseudo`, `dans:salon`, `avec:fichier`, `apres:2026-01-31`, `avant:2026-03-01`, combinables. La page de recherche propose aussi ces filtres en formulaire.
+`Ctrl K` mène à un salon, un membre ou une recherche. Filtres combinables : `de:pseudo`, `dans:salon`, `avec:fichier`, `apres:2026-01-31`, `avant:2026-03-01`.
 
-## Raccourcis
+## Clavier
 
-`Ctrl K` trouver un salon, `/` chercher un message, flèches pour passer d'une image à l'autre.
+Dans la liste des messages : flèches pour se déplacer, `R` répondre, `G` garder, `L` lire à voix haute, `Échap` arrêter.
+
+## Police
+
+Atkinson Hyperlegible Next, sous licence SIL OFL (`public/fonts/LICENSE`).
 
 ## Tests
 

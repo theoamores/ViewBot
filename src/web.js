@@ -5,13 +5,15 @@ import ejs from 'ejs';
 import { ROOT } from './config.js';
 import { setupAuth } from './auth.js';
 import { channelProgress, isReadable, isThread, snowflakeAt, snowflakeTime } from './scanner.js';
+import { canHaveThreads, sameOrigin, setupActions } from './actions.js';
+import { inviteUrl } from './bot.js';
 import * as present from './present.js';
 
 const PAGE = 60;
 const isId = (v) => typeof v === 'string' && /^\d{17,20}$/.test(v) && BigInt(v) < 2n ** 63n;
 const CDN = 'https://cdn.discordapp.com https://media.discordapp.net';
 const CSP = [
-  "default-src 'none'", "script-src 'self'", "style-src 'self'", "connect-src 'self'",
+  "default-src 'none'", "script-src 'self'", "style-src 'self'", "connect-src 'self'", "font-src 'self'",
   `img-src 'self' data: ${CDN} https://images-ext-1.discordapp.net https://images-ext-2.discordapp.net`,
   `media-src 'self' ${CDN}`, "base-uri 'none'", "frame-ancestors 'none'",
 ].join('; ');
@@ -47,9 +49,9 @@ export function parseQuery(raw) {
   return out;
 }
 
-export function createWeb({ config, db, scanner, rest }) {
+export function createWeb({ config, db, scanner, rest, bot }) {
   const app = express();
-  const toView = present.presenter(db);
+  const toView = present.presenter(db, () => bot.id);
   app.disable('x-powered-by');
   app.engine('ejs', ejs.renderFile);
   app.set('view engine', 'ejs');
@@ -57,10 +59,11 @@ export function createWeb({ config, db, scanner, rest }) {
   app.locals.fmt = present;
 
   app.use((req, res, next) => {
-    res.set({ 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'private, no-store' });
+    res.set({ 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'private, no-store' });
     next();
   });
   app.use('/static', express.static(path.join(ROOT, 'public'), { cacheControl: false }));
+  app.use(sameOrigin(config));
   setupAuth(app, config);
 
   const status = (guildId) => {
@@ -83,7 +86,8 @@ export function createWeb({ config, db, scanner, rest }) {
     const groups = [{ id: null, name: null, channels: inside(null) }, ...all.filter((c) => c.type === 4).map((c) => ({ ...c, channels: inside(c.id) }))];
     const threads = all.filter((c) => isThread(c.type) && c.parent_id === parentId).sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? 1 : -1));
     return {
-      guild, current, counts, latest, threads, parentId, query: '', searching: false,
+      guild, current, counts, latest, threads,
+      guildParent: (c) => (isThread(c.type) ? all.find((p) => p.id === c.parent_id) : null), parentId, query: '', botName: bot.name, page: null,
       guilds: db.guilds(), groups: groups.filter((g) => g.channels.length), status: status(guild.id),
       total: [...counts.values()].reduce((a, b) => a + b, 0),
     };
@@ -102,22 +106,48 @@ export function createWeb({ config, db, scanner, rest }) {
   app.get('/', (req, res) => {
     const [first] = db.guilds();
     if (first) return res.redirect(`/g/${first.id}`);
-    res.render('empty', { invite: `https://discord.com/oauth2/authorize?client_id=${config.clientId}&scope=bot&permissions=1115136` });
+    res.render('empty', { invite: inviteUrl(config.clientId) });
   });
 
+  // Accueil : les salons où l'on a parlé en dernier, comme une boîte de réception.
   app.get('/g/:gid', (req, res) => {
+    const data = shell(req.guild);
+    const recent = [...data.latest.values()].sort((a, b) => (BigInt(a) < BigInt(b) ? 1 : -1)).slice(0, 30).map((id) => db.message(id));
+    res.render('home', { ...data, page: 'home', recent: withChannel(recent) });
+  });
+
+  app.get('/g/:gid/scan', (req, res) => {
     const data = shell(req.guild);
     const names = new Map(db.channels(req.guild.id).map((c) => [c.id, c]));
     const rows = [...names.values()].filter((c) => isReadable(c.type))
       .map((c) => ({ ...c, count: data.counts.get(c.id) ?? 0, progress: channelProgress(c), thread: isThread(c.type), parent: names.get(c.parent_id)?.name }))
       .sort((a, b) => b.count - a.count);
-    res.render('overview', { ...data, rows });
+    res.render('scan', { ...data, page: 'scan', rows });
+  });
+
+  app.get('/g/:gid/saved', (req, res) => {
+    res.render('saved', { ...shell(req.guild), page: 'saved', results: withChannel(db.kept(req.guild.id)) });
+  });
+
+  // Suggestions de « Aller à » et des mentions. Insensible aux accents et aux majuscules.
+  const fold = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  app.get('/g/:gid/find', (req, res) => {
+    const wanted = fold(String(req.query.q ?? '').trim().slice(0, 80));
+    const rank = (list, texts) => list
+      .map((x) => ({ x, at: Math.min(...texts(x).map((t) => { const i = fold(t).indexOf(wanted); return i < 0 ? Infinity : i; })) }))
+      .filter((m) => m.at < Infinity).sort((a, b) => a.at - b.at).slice(0, 8).map((m) => m.x);
+    const channels = db.channels(req.guild.id).filter((c) => c.type !== 4);
+    const names = new Map(channels.map((c) => [c.id, c.name]));
+    res.json({
+      channels: rank(channels, (c) => [c.name]).map((c) => ({ id: c.id, name: c.name, parent: isThread(c.type) ? names.get(c.parent_id) ?? null : null })),
+      members: wanted ? rank(db.members(req.guild.id), (u) => [u.name, u.username]) : [],
+    });
   });
 
   app.get('/g/:gid/c/:cid', (req, res) => {
     const c = req.channel;
-    const data = { ...shell(req.guild, c), parent: c.parent_id && db.channel(c.parent_id), progress: channelProgress(c) };
-    if (!isReadable(c.type)) return res.render('forum', data);
+    const data = { ...shell(req.guild, c), progress: channelProgress(c) };
+    if (!isReadable(c.type)) return res.render('threads', { ...data, tab: 'messages', can: bot.can(c) });
 
     if (req.query.date) {
       const day = dayToId(req.query.date);
@@ -128,18 +158,26 @@ export function createWeb({ config, db, scanner, rest }) {
     const older = target ? db.before(c.id, target, PAGE / 2) : db.before(c.id, null, PAGE);
     const newer = target ? db.after(c.id, BigInt(target) - 1n, PAGE / 2) : [];
     const rows = [...older, ...newer];
+    const first = rows.length ? db.after(c.id, 0, 1)[0].id : null;
     res.render('channel', {
       ...data, target,
       messages: toView(rows),
       live: !rows.length || !db.after(c.id, rows.at(-1).id, 1).length,
       authors: db.topAuthors(c.id),
-      first: rows.length ? db.after(c.id, 0, 1)[0].id : null,
+      first,
+      years: present.timeline(db, c.id, first, data.latest.get(c.id)),
+      month: rows.length ? present.monthOf(target ?? rows.at(-1).id) : null,
+      can: bot.can(c),
     });
   });
 
   const withChannel = (rows) => toView(rows, { flat: true }).map((m) => ({ ...m, channelName: db.channel(m.channelId)?.name ?? '?' }));
   const cursor = (req) => (isId(req.query.before) ? req.query.before : null);
 
+  app.get('/g/:gid/c/:cid/threads', (req, res, next) => {
+    if (!canHaveThreads(req.channel.type)) return next();
+    res.render('threads', { ...shell(req.guild, req.channel), tab: 'threads', can: { send: false } });
+  });
   app.get('/g/:gid/c/:cid/pins', (req, res) => {
     res.render('collection', { ...shell(req.guild, req.channel), tab: 'pins', results: withChannel(db.pins(req.channel.id)), next: null });
   });
@@ -221,14 +259,16 @@ export function createWeb({ config, db, scanner, rest }) {
     const rows = valid ? db.search(req.guild.id, { ...criteria, since: dayToId(criteria.from), until: dayToId(criteria.to, 1), before: cursor(req), limit: PAGE + 1 }) : [];
     const more = rows.length > PAGE;
     const results = withChannel(rows.slice(0, PAGE));
-    res.render('search', { ...shell(req.guild), query: criteria.text, searching: true, criteria, valid, results, next: more ? results.at(-1).id : null });
+    res.render('search', { ...shell(req.guild), query: criteria.text, page: 'search', criteria, valid, results, next: more ? results.at(-1).id : null });
   });
 
   app.post('/g/:gid/rescan', (req, res) => {
     // Ne pas attendre la fin : l'avancement arrive par /events.
     if (!scanner.isBusy(req.guild.id)) scanner.scanGuild(req.guild.id, { full: true });
-    res.redirect(`/g/${req.guild.id}`);
+    res.redirect(`/g/${req.guild.id}/scan`);
   });
+
+  setupActions(app, { db, scanner, rest, bot, isId });
 
   // Les liens de fichiers Discord expirent : on en redemande un frais au moment de l'affichage.
   const fresh = new Map();

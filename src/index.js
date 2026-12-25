@@ -6,9 +6,9 @@ import { createWeb } from './web.js';
 try {
   const config = loadConfig();
   const db = openDb(config.dbFile);
-  const { client, scanner } = createBot({ config, db });
+  const { client, scanner, bot } = createBot({ config, db });
 
-  const server = createWeb({ config, db, scanner, rest: client.rest }).listen(config.port, config.host, (err) => {
+  const server = createWeb({ config, db, scanner, bot, rest: client.rest }).listen(config.port, config.host, (err) => {
     if (err) {
       console.error(`Impossible d'ouvrir le port ${config.port} : ${err.message}`);
       process.exit(1);

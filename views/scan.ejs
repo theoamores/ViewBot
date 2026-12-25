@@ -1,18 +1,18 @@
-<%- include('partials/shell-top', { title: guild.name }) %>
-<div class="page">
-  <h1><%= guild.name %></h1>
+<%- include('partials/shell-top', { title: 'État du scan' }) %>
+<%- include('partials/page-top') %>
+  <h1>État du scan</h1>
   <p class="lead"><%= fmt.number(total) %> messages dans <%= fmt.number(rows.length) %> salons et fils<% if (guild.members) { %>, <%= fmt.number(guild.members) %> membres<% } %>.</p>
   <form method="post" action="/g/<%= guild.id %>/rescan" class="rescan">
     <button class="button" type="submit"<% if (status.busy) { %> disabled<% } %>>Tout rescanner</button>
     <small>Relit tout l’historique et retire de l’archive ce qui a été supprimé sur Discord.</small>
   </form>
-  <div class="table"><table>
-    <thead><tr><th>Salon</th><th class="num">Messages</th><th>Historique</th><th>État</th></tr></thead>
+  <div class="table" tabindex="0" role="region" aria-label="Tableau des salons"><table>
+    <thead><tr><th scope="col">Salon</th><th scope="col" class="num">Messages</th><th scope="col">Historique</th><th scope="col">État</th></tr></thead>
     <tbody><% const labels = { pending: 'en attente', scanning: 'scan en cours', done: 'à jour', denied: 'accès refusé', error: 'erreur' }; for (const r of rows) { %>
-      <tr><td><a href="/g/<%= guild.id %>/c/<%= r.id %>"><%= r.name %></a><% if (r.thread && r.parent) { %> <small>fil de <%= r.parent %></small><% } %></td>
+      <tr><th scope="row"><a href="/g/<%= guild.id %>/c/<%= r.id %>"><%= r.name %></a><% if (r.thread && r.parent) { %> <small>fil de <%= r.parent %></small><% } %></th>
       <td class="num"><%= fmt.number(r.count) %></td>
       <td><progress max="100" value="<%= r.progress %>" aria-label="Historique récupéré"></progress> <%= r.progress %> %</td>
-      <td class="state-<%= r.state %>"<% if (r.error) { %> title="<%= r.error %>"<% } %>><%= labels[r.state] %></td></tr>
+      <td class="state-<%= r.state %>"><%= labels[r.state] %><% if (r.state === 'error' && r.error) { %> : <%= r.error %><% } %></td></tr>
     <% } %></tbody>
   </table></div>
 </div>

@@ -188,6 +188,12 @@ export class Scanner extends EventEmitter {
     }
   }
 
+  /** Archive tout de suite un message que le bot vient d'envoyer, sans attendre l'écho du gateway. */
+  record(guildId, channelId, m) {
+    this.db.saveMessage(guildId, channelId, m);
+    this.emit('message', { action: 'create', channel: channelId, ids: [m.id] });
+  }
+
   /** Relit le message une seule fois par rafale de réactions. */
   async #refreshReactions(guildId, channelId, id) {
     if (this.#reactions.has(id) || !this.db.message(id)) return;

@@ -1,0 +1,14 @@
+<%- include('partials/shell-top', { title: guild.name }) %>
+<%- include('partials/page-top') %>
+  <h1>Activité récente</h1>
+  <% if (!recent.length) { %><p class="note">Rien d’archivé pour l’instant. Les salons apparaîtront ici pendant le scan.</p><% } else { %>
+  <p class="lead">Les derniers salons où quelqu’un a écrit. <span class="unread-count"></span></p>
+  <button type="button" class="soft read-all">Tout marquer comme lu</button>
+  <% } %>
+  <ul class="inbox"><% for (const m of recent) { %><li><a href="/g/<%= guild.id %>/c/<%= m.channelId %>" data-inbox="<%= m.channelId %>">
+    <%- include('partials/avatar', { author: m.author }) %>
+    <span class="inbox-main"><b><%= m.channelName %></b><span class="new-badge" hidden>nouveau</span><span class="snippet"><b><%= m.author.name %></b> <%- m.system ?? (m.snippet || (m.files.length ? 'a envoyé un fichier' : 'a partagé un contenu')) %></span></span>
+    <time datetime="<%= m.iso %>"><%= fmt.ago(m.id) %></time>
+  </a></li><% } %></ul>
+</div>
+<%- include('partials/shell-end') %>

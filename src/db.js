@@ -29,6 +29,9 @@ CREATE INDEX IF NOT EXISTS messages_channel ON messages (channel_id, id);
 CREATE INDEX IF NOT EXISTS messages_guild ON messages (guild_id, id);
 CREATE INDEX IF NOT EXISTS messages_count ON messages (guild_id, channel_id, id);
 CREATE INDEX IF NOT EXISTS messages_author ON messages (guild_id, author_id, id);
+CREATE TABLE IF NOT EXISTS saved (
+  message_id INTEGER PRIMARY KEY, note TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL
+);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(body, tokenize = 'unicode61 remove_diacritics 2');
 `;
 
@@ -50,7 +53,7 @@ export function trimMessage(m) {
     attachments: (m.attachments ?? []).map(({ filename, size, url, content_type, width, height, description }) =>
       ({ filename, size, url, content_type, width, height, description })),
     embeds: m.embeds ?? [],
-    reactions: (m.reactions ?? []).map(({ emoji, count }) => ({ emoji, count })),
+    reactions: (m.reactions ?? []).map(({ emoji, count, me }) => ({ emoji, count, me: !!me })),
     stickers: (m.sticker_items ?? []).map(({ name }) => name),
   };
   if (m.poll) out.poll = { question: m.poll.question?.text ?? '', answers: (m.poll.answers ?? []).map((a) => a.poll_media?.text ?? '') };
@@ -96,6 +99,7 @@ export function openDb(file) {
       .run(big(p.id), p.username, p.name, p.avatar, p.bot ? 1 : 0);
   };
   const dropMessage = (id) => {
+    q('DELETE FROM saved WHERE message_id=?').run(big(id));
     q('DELETE FROM messages WHERE id=?').run(big(id));
     q('DELETE FROM search WHERE rowid=?').run(big(id));
   };
@@ -111,6 +115,7 @@ export function openDb(file) {
   };
   const parse = (row) => row && { ...row, data: JSON.parse(row.data) };
   const wipeChannel = (id) => {
+    q('DELETE FROM saved WHERE message_id IN (SELECT id FROM messages WHERE channel_id=?)').run(big(id));
     q('DELETE FROM search WHERE rowid IN (SELECT id FROM messages WHERE channel_id=?)').run(big(id));
     q('DELETE FROM messages WHERE channel_id=?').run(big(id));
     q('DELETE FROM channels WHERE id=?').run(big(id));
@@ -175,6 +180,17 @@ export function openDb(file) {
     /** Dernier message archivé de chaque salon, pour signaler les non-lus. */
     latest: (guildId) => new Map(q('SELECT CAST(channel_id AS TEXT) id, CAST(MAX(id) AS TEXT) last FROM messages WHERE guild_id=? GROUP BY channel_id')
       .all(big(guildId)).map((r) => [r.id, r.last])),
+    /** Nombre de messages entre deux identifiants (bas inclus, haut exclu). */
+    countBetween: (channelId, low, high) => q('SELECT COUNT(*) n FROM messages WHERE channel_id=? AND id>=? AND id<?')
+      .get(big(channelId), big(low), big(high)).n,
+
+    note: (id) => q('SELECT note FROM saved WHERE message_id=?').get(big(id))?.note,
+    keep: (id, note = '') => q('INSERT INTO saved VALUES (?,?,?) ON CONFLICT(message_id) DO UPDATE SET note=excluded.note').run(big(id), note, Date.now()),
+    unkeep: (id) => q('DELETE FROM saved WHERE message_id=?').run(big(id)),
+    kept: (guildId) => q(`${MSG} JOIN saved s ON s.message_id=m.id WHERE m.guild_id=? ORDER BY s.at DESC LIMIT 500`).all(big(guildId)).map(parse),
+
+    members: (guildId) => q(`SELECT CAST(u.id AS TEXT) id, u.display name, u.username FROM users u
+      WHERE EXISTS (SELECT 1 FROM messages m WHERE m.guild_id=? AND m.author_id=u.id)`).all(big(guildId)),
     pins: (channelId) => q(`${MSG} WHERE m.channel_id=? AND json_extract(m.data,'$.pinned')=1 ORDER BY m.id DESC LIMIT 250`).all(big(channelId)).map(parse),
     files: (channelId, before, n) => q(`${MSG} WHERE m.channel_id=? AND m.has_files=1 AND m.id<? ORDER BY m.id DESC LIMIT ?`)
       .all(big(channelId), before ? big(before) : 2n ** 63n - 1n, n).map(parse),

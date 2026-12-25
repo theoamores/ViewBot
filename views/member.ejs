@@ -1,5 +1,5 @@
 <%- include('partials/shell-top', { title: user.name }) %>
-<div class="page">
+<%- include('partials/page-top') %>
   <div class="who"><%- include('partials/avatar', { author }) %><div><h1><%= user.name %></h1><small><%= user.username %><%= user.bot ? ', bot' : '' %></small></div></div>
   <p class="lead"><%= fmt.number(count) %> messages archivés<% if (first) { %>, le premier le <%= fmt.dateOf(first) %><% } %>.</p>
   <% if (where.length) { %><h2>Où ce membre écrit</h2>

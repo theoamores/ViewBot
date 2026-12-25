@@ -9,4 +9,4 @@
 <% for (const e of m.embeds) { %><%- include('embed', { e }) %><% } %>
 <% if (m.poll) { %><div class="embed"><div class="embed-title"><%= m.poll.question %></div><ul><% for (const a of m.poll.answers) { %><li><%= a %></li><% } %></ul></div><% } %>
 <% for (const s of m.stickers) { %><div class="sticker">Autocollant : <%= s %></div><% } %>
-<% if (m.reactions.length) { %><div class="reactions"><% for (const r of m.reactions) { %><span><%- r.html %> <%= r.count %></span><% } %></div><% } %>
+<% if (m.reactions.length) { %><div class="reactions"><% for (const r of m.reactions) { %><button type="button" data-emoji="<%= r.key %>" aria-pressed="<%= r.me %>" title="<%= r.me ? 'Retirer la réaction du bot' : 'Ajouter la même réaction avec le bot' %>"><%- r.html %> <%= r.count %></button><% } %></div><% } %>

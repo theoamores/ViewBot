@@ -1,44 +1,33 @@
 <%- include('head', { title }) %>
 <body data-guild="<%= guild.id %>"<% if (current) { %> data-channel="<%= current.id %>"<% } %>>
 <a class="skip" href="#main">Aller au contenu</a>
-<header class="top">
-  <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Salons</button>
-  <a class="brand" href="/g/<%= guild.id %>"><img src="/static/icon.svg" alt="" width="26" height="26"><span>ViewBot</span></a>
-  <form class="find" action="/g/<%= guild.id %>/search" role="search">
-    <input type="search" name="q" value="<%= query %>" placeholder="Rechercher un message ( / )" aria-label="Rechercher un message">
-  </form>
-  <details class="prefs">
-    <summary>Affichage</summary>
-    <div>
-      <label>Thème <select data-pref="theme"><option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></label>
-      <label>Texte <select data-pref="size"><option value="s">Petit</option><option value="m">Normal</option><option value="l">Grand</option><option value="xl">Très grand</option></select></label>
-      <label>Espacement <select data-pref="density"><option value="large">Aéré</option><option value="compact">Compact</option></select></label>
-      <p><kbd>Ctrl K</kbd> trouver un salon<br><kbd>/</kbd> chercher un message<br><kbd>Échap</kbd> fermer</p>
-    </div>
-  </details>
-  <form method="post" action="/logout"><button class="quiet" type="submit">Déconnexion</button></form>
-</header>
-<div class="layout">
-<nav id="nav" aria-label="Salons">
-  <details class="switch">
-    <summary><b><%= guild.name %></b><small><%= fmt.number(total) %> messages archivés</small></summary>
-    <ul><% for (const g of guilds) { %><li><a href="/g/<%= g.id %>"<% if (g.id === guild.id) { %> aria-current="true"<% } %>><%= g.name %></a></li><% } %></ul>
-  </details>
-  <div class="scan" data-busy="<%= status.busy %>">
-    <span class="scan-text"><%= status.busy ? `Scan : ${status.done} / ${status.total} salons` : 'À jour, en direct' %></span>
-    <progress max="<%= status.total || 1 %>" value="<%= status.done %>" aria-label="Avancement du scan"></progress>
+<div class="app">
+<div class="side" id="side">
+  <div class="side-top">
+    <details class="switch">
+      <summary><img src="/static/icon.svg" alt="" width="34" height="34"><span><b><%= guild.name %></b><small><%= fmt.number(total) %> messages</small></span></summary>
+      <ul><% for (const g of guilds) { %><li><a href="/g/<%= g.id %>"<% if (g.id === guild.id) { %> aria-current="true"<% } %>><%= g.name %></a></li><% } %></ul>
+    </details>
+    <button type="button" class="jump" data-open="palette"><span>Aller à ou chercher</span><kbd>Ctrl K</kbd></button>
+    <a class="scan" href="/g/<%= guild.id %>/scan" data-busy="<%= status.busy %>"><span class="scan-text"><%= status.busy ? `Scan : ${status.done} salons sur ${status.total}` : 'À jour, en direct' %></span><progress max="<%= status.total || 1 %>" value="<%= status.done %>" aria-label="Avancement du scan"></progress></a>
   </div>
-  <input class="filter" type="search" placeholder="Trouver un salon (Ctrl K)" aria-label="Trouver un salon" autocomplete="off">
-  <p class="filter-empty" hidden>Aucun salon à ce nom.</p>
-  <a class="chan home" href="/g/<%= guild.id %>"<% if (!current && !searching && !locals.user) { %> aria-current="page"<% } %>><span>Vue d’ensemble</span></a>
-  <% for (const group of groups) { %>
-  <<%= group.name ? 'details' : 'div' %> class="group"<% if (group.name) { %> open data-group="<%= group.id %>"<% } %>>
-    <% if (group.name) { %><summary><%= group.name %></summary><% } %>
-    <% for (const c of group.channels) { %>
-    <%- include('chan', { c }) %>
-    <% if (c.id === parentId) { for (const t of threads.slice(0, 30)) { %><%- include('chan', { c: t }) %><% } if (threads.length > 30) { %><p class="more"><%= threads.length - 30 %> autres fils, visibles dans la vue d’ensemble</p><% } } %>
+  <nav class="channels" aria-label="Salons">
+    <ul>
+      <li><a class="chan" href="/g/<%= guild.id %>"<% if (page === 'home') { %> aria-current="page"<% } %>><span class="label">Activité récente</span></a></li>
+      <li><a class="chan" href="/g/<%= guild.id %>/saved"<% if (page === 'saved') { %> aria-current="page"<% } %>><span class="label">Messages gardés</span></a></li>
+    </ul>
+    <section class="group favorites" hidden><h2>Favoris</h2><ul></ul></section>
+    <% for (const group of groups) { %>
+    <% if (group.name) { %><details class="group" open data-group="<%= group.id %>"><summary><%= group.name %></summary><% } else { %><div class="group"><% } %>
+      <ul><% for (const c of group.channels) { %><%- include('chan', { c }) %>
+        <% if (c.id === parentId) { for (const t of threads.slice(0, 12)) { %><%- include('chan', { c: t }) %><% } if (threads.length > 12) { %><li><a class="chan thread" href="/g/<%= guild.id %>/c/<%= c.id %>/threads"><span class="label">Voir les <%= threads.length %> fils</span></a></li><% } } %>
+      <% } %></ul>
+    <% if (group.name) { %></details><% } else { %></div><% } %>
     <% } %>
-  </<%= group.name ? 'details' : 'div' %>>
-  <% } %>
-</nav>
+  </nav>
+  <div class="side-end">
+    <button type="button" class="soft" data-open="settings">Affichage</button>
+    <form method="post" action="/logout"><button type="submit" class="soft">Déconnexion</button></form>
+  </div>
+</div>
 <main id="main" tabindex="-1">

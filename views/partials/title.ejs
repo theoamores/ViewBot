@@ -1,0 +1,8 @@
+<% const base = `/g/${guild.id}/c/${current.id}`; const forum = current.type === 15 || current.type === 16; const up = current.parent_id && guildParent(current); %>
+<header class="title">
+  <button type="button" class="soft menu" data-menu aria-expanded="false" aria-controls="side">Salons</button>
+  <div class="name-row"><h1><% if (up) { %><a href="/g/<%= guild.id %>/c/<%= up.id %>"><%= up.name %></a><span aria-hidden="true"> / </span><% } %><%= current.name %></h1>
+  <button type="button" class="star" data-star="<%= current.id %>" aria-pressed="false" aria-label="Mettre ce salon en favori"><svg aria-hidden="true"><use href="/static/icons.svg#star"/></svg></button></div>
+  <nav class="tabs" aria-label="Contenu du salon"><% for (const [id, label, path] of [['messages', forum ? 'Discussions' : 'Messages', ''], ...(threads.length && parentId === current.id && !forum ? [['threads', `Fils (${threads.length})`, '/threads']] : []), ...(forum ? [] : [['pins', 'Épinglés', '/pins'], ['files', 'Fichiers', '/files']])]) { %><a href="<%= base %><%= path %>"<% if (tab === id) { %> aria-current="page"<% } %>><%= label %></a><% } %></nav>
+  <% if (locals.tools) { %><div class="tools"><button type="button" class="soft only-narrow" data-rail aria-expanded="false" aria-controls="rail">Dates</button><button type="button" class="soft" data-open="about">Infos</button><button type="button" class="soft" data-focus aria-pressed="false">Lecture seule</button></div><% } %>
+</header>

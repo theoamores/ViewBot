@@ -1,4 +1,5 @@
 <ul class="results"<% if (locals.terms) { %> data-terms="<%= terms %>"<% } %>><% for (const m of results) { %><li>
-  <a class="where" href="/g/<%= guild.id %>/c/<%= m.channelId %>?around=<%= m.id %>"><b><%= m.channelName %></b> <time datetime="<%= m.iso %>"><%= m.full %></time></a>
-  <div class="entry"><%- include('avatar', { author: m.author }) %><div class="body"><header><% if (m.profile) { %><a class="name" href="<%= m.profile %>"><%= m.author.name %></a><% } else { %><strong><%= m.author.name %></strong><% } %></header><% if (m.system) { %><%= m.system %><% } %><%- include('body', { m }) %></div></div>
+  <a class="where" href="/g/<%= guild.id %>/c/<%= m.channelId %>?around=<%= m.id %>"><b><%= m.channelName %></b>, <time datetime="<%= m.iso %>"><%= m.full %></time></a>
+  <div class="entry"><%- include('avatar', { author: m.author }) %><div class="body"><header><% if (m.profile) { %><a class="name" href="<%= m.profile %>"><%= m.author.name %></a><% } else { %><strong class="name"><%= m.author.name %></strong><% } %><% if (m.system) { %> <span><%= m.system %></span><% } %></header><%- include('body', { m }) %></div></div>
+  <% if (locals.notes) { %><form class="note-form" data-note="<%= m.id %>"><label for="n<%= m.id %>">Ta note</label><input id="n<%= m.id %>" name="note" maxlength="1000" value="<%= m.note ?? '' %>"><button type="submit" class="soft">Enregistrer</button><button type="button" class="soft" data-unkeep>Ne plus garder</button></form><% } %>
 </li><% } %></ul>

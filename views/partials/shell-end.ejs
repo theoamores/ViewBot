@@ -1,5 +1,11 @@
 </main>
 </div>
-<script src="/static/app.js" type="module"></script>
+<%- include('settings') %>
+<dialog class="panel palette" id="palette" aria-label="Aller à ou chercher">
+  <input type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Salon, membre ou mots à chercher" placeholder="Salon, membre ou mots à chercher" autocomplete="off" spellcheck="false">
+  <ul id="palette-list" role="listbox" aria-label="Résultats"></ul>
+</dialog>
+<div class="toasts" role="status" aria-live="polite"></div>
+<script src="/static/js/app.js" type="module"></script>
 </body>
 </html>

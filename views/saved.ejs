@@ -1,0 +1,8 @@
+<%- include('partials/shell-top', { title: 'Messages gardés' }) %>
+<%- include('partials/page-top') %>
+  <h1>Messages gardés</h1>
+  <p class="lead">Visibles par toi seul. Un message supprimé sur Discord disparaît aussi d’ici.</p>
+  <% if (!results.length) { %><p class="note">Rien pour l’instant. Dans un salon, choisis « Garder » sur un message pour le retrouver ici.</p><% } %>
+  <%- include('partials/results', { results, notes: true }) %>
+</div>
+<%- include('partials/shell-end') %>

@@ -37,6 +37,8 @@ function fakeDiscord(count) {
   } };
   return api;
 }
+const BOT = '600000000000000000';
+const fakeBot = (can = true) => ({ id: BOT, name: 'ViewBot', can: () => ({ send: can, attach: can, react: can }) });
 const make = (api) => {
   const db = openDb(':memory:');
   const scanner = new Scanner({ db, rest: api, retryDelay: 1, log() {} });
@@ -130,14 +132,14 @@ test('seul le développeur entre dans le dashboard', async (t) => {
   const { db, scanner, scan } = make(fakeDiscord(80));
   await scan();
   const config = { developerId: '400000000000000000', sessionSecret: 'secret', baseUrl: 'http://localhost', clientId: '1', clientSecret: 's' };
-  const server = createWeb({ config, db, scanner, rest: {} }).listen(0, '127.0.0.1');
+  const server = createWeb({ config, db, scanner, rest: {}, bot: fakeBot() }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
   const get = (path, token) => fetch(`http://127.0.0.1:${server.address().port}${path}`, {
     redirect: 'manual', headers: { accept: 'text/html', connection: 'close', ...(token && { cookie: `vb_session=${token}` }) } });
   const sign = (user, kind = 'session', secret = 'secret') => createSigner(secret).sign({ kind, id: user }, 60);
 
-  const pages = ['/', `/g/${G}`, `/g/${G}/c/${C}`, `/g/${G}/c/${C}/messages?before=${id(50)}`, `/m/${id(1)}`, `/g/${G}/search?q=message`, `/g/${G}/c/${C}/pins`, `/g/${G}/c/${C}/files`, `/g/${G}/u/300000000000000000`, `/g/${G}/c/${C}/export/txt`, `/g/${G}/c/${C}/export/json`, '/events', `/media/${id(1)}/0`];
+  const pages = ['/', `/g/${G}`, `/g/${G}/c/${C}`, `/g/${G}/c/${C}/messages?before=${id(50)}`, `/m/${id(1)}`, `/g/${G}/search?q=message`, `/g/${G}/c/${C}/pins`, `/g/${G}/c/${C}/files`, `/g/${G}/u/300000000000000000`, `/g/${G}/saved`, `/g/${G}/scan`, `/g/${G}/find?q=ge`, `/g/${G}/c/${C}/threads`, `/g/${G}/c/${C}/export/txt`, `/g/${G}/c/${C}/export/json`, '/events', `/media/${id(1)}/0`];
   for (const p of pages) {
     for (const token of [null, 'faux.jeton', sign('500000000000000000'), sign(config.developerId, 'state'), sign(config.developerId, 'session', 'autre')]) {
       const r = await get(p, token);
@@ -146,8 +148,74 @@ test('seul le développeur entre dans le dashboard', async (t) => {
     }
   }
   const ok = sign(config.developerId);
-  for (const p of pages.slice(1, 11)) assert.equal((await get(p, ok)).status, 200, p);
+  for (const p of pages.slice(1, 15)) assert.equal((await get(p, ok)).status, 200, p);
   assert.match(await (await get(`/g/${G}/c/${C}`, ok)).text(), /message 80/);
   assert.equal((await (await get(`/g/${G}/c/${C}/export/json`, ok)).json()).length, 80);
   assert.match((await get(`/g/${G}/c/${C}?date=2016-01-01`, ok)).headers.get('location'), /around=/);
+});
+
+test('écrire depuis le dashboard', async (t) => {
+  const { db, scanner, scan } = make(fakeDiscord(5));
+  await scan();
+  const calls = [];
+  let refuse = null;
+  const answer = (method) => async (route, o) => {
+    calls.push({ method, route, ...o });
+    if (refuse) throw Object.assign(new Error('non'), refuse);
+    const mine = { ...msg(700, o?.body?.content ?? 'x'), author: { id: BOT, username: 'viewbot' } };
+    return method === 'get' ? { ...msg(2), reactions: [{ emoji: { name: '👍' }, count: 1, me: true }] } : mine;
+  };
+  const rest = Object.fromEntries(['get', 'post', 'patch', 'put', 'delete'].map((m) => [m, answer(m)]));
+  const config = { developerId: '400000000000000000', sessionSecret: 'secret', baseUrl: 'http://localhost', clientId: '1', clientSecret: 's' };
+  let allowed = true;
+  const server = createWeb({ config, db, scanner, rest, bot: { ...fakeBot(), can: () => fakeBot(allowed).can() } }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const cookie = `vb_session=${createSigner('secret').sign({ kind: 'session', id: config.developerId }, 60)}`;
+  const call = (method, path, body, headers = {}) => fetch(url + path, { method,
+    body: body instanceof FormData ? body : body && JSON.stringify(body),
+    headers: { cookie, origin: url, connection: 'close', ...(body && !(body instanceof FormData) && { 'content-type': 'application/json' }), ...headers } });
+  const form = (o) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.append(k, v); return f; };
+  const path = `/g/${G}/c/${C}/messages`;
+
+  // Sans session, ou depuis un autre site, rien ne part.
+  assert.equal((await call('POST', path, form({ content: 'a' }), { cookie: '' })).status, 401);
+  assert.equal((await call('POST', path, form({ content: 'a' }), { origin: 'http://localhost:9999' })).status, 403);
+  assert.equal((await call('POST', path, form({ content: 'a' }), { origin: 'null' })).status, 403);
+  assert.equal(calls.length, 0);
+
+  const files = form({ content: '@everyone salut', ping: '1', reply: id(3), nonce: 'abcdefgh-1' });
+  files.append('files', new Blob(['données'], { type: 'text/plain' }), 'note.txt');
+  assert.equal((await call('POST', path, files)).status, 200);
+  assert.deepEqual(calls[0].body.allowed_mentions, { parse: ['users'], replied_user: true });
+  assert.equal(calls[0].body.message_reference.message_id, id(3));
+  assert.equal(calls[0].body.enforce_nonce, true);
+  assert.equal(calls[0].files[0].data.toString(), 'données');
+  assert.equal(db.message(id(700)).data.content, '@everyone salut');
+
+  assert.equal((await call('POST', path, form({ content: '  ' }))).status, 400);
+  assert.equal((await call('POST', path, form({ content: 'a'.repeat(2001) }))).status, 400);
+  allowed = false;
+  assert.equal((await call('POST', path, form({ content: 'a' }))).status, 403);
+  allowed = true;
+  refuse = { code: 50013, status: 403 };
+  assert.match((await (await call('POST', path, form({ content: 'a' }))).json()).error, /permission/);
+  refuse = null;
+
+  // Seuls les messages du bot sont modifiables.
+  assert.equal((await call('PATCH', `/m/${id(1)}`, { content: 'pirate' })).status, 403);
+  assert.equal((await call('DELETE', `/m/${id(1)}`)).status, 403);
+  assert.equal((await call('PATCH', `/m/${id(700)}`, { content: 'corrigé' })).status, 200);
+  assert.equal(db.message(id(700)).data.content, 'corrigé');
+  assert.equal((await call('DELETE', `/m/${id(700)}`)).status, 200);
+  assert.equal(db.message(id(700)), undefined);
+
+  assert.equal((await call('POST', `/m/${id(2)}/react`, { emoji: '👍', on: true })).status, 200);
+  assert.equal(db.message(id(2)).data.reactions[0].me, true);
+
+  assert.equal((await call('POST', `/m/${id(2)}/save`, { note: 'à relire' })).status, 200);
+  assert.match(await (await call('GET', `/g/${G}/saved`)).text(), /à relire/);
+  await scanner.handleEvent('MESSAGE_DELETE', { id: id(2), channel_id: C, guild_id: G });
+  assert.equal(db.kept(G).length, 0);
 });

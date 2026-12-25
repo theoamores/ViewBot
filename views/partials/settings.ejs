@@ -1,0 +1,24 @@
+<dialog class="panel" id="settings" aria-labelledby="settings-title">
+  <header><h2 id="settings-title">Lecture et affichage</h2><button type="button" class="soft" data-close>Fermer</button></header>
+  <p class="sample">Voici à quoi ressemblera un message. Règle la taille jusqu’à ce que la lecture soit confortable.</p>
+  <% for (const [key, legend, options] of [
+    ['theme', 'Thème', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre'], ['contrast', 'Fort contraste']]],
+    ['size', 'Taille des messages', [['s', 'Petite'], ['m', 'Normale'], ['l', 'Grande'], ['xl', 'Très grande'], ['xxl', 'Énorme']]],
+    ['width', 'Largeur de lecture', [['narrow', 'Étroite'], ['normal', 'Normale'], ['wide', 'Large']]],
+    ['density', 'Espacement', [['large', 'Aéré'], ['compact', 'Compact']]],
+    ['font', 'Police', [['lisible', 'Atkinson, très lisible'], ['system', 'Celle de l’ordinateur']]],
+    ['motion', 'Animations', [['auto', 'Comme l’ordinateur'], ['off', 'Aucune']]],
+    ['send', 'Envoyer un message avec', [['enter', 'Entrée'], ['ctrl', 'Ctrl + Entrée']]],
+  ]) { %>
+  <fieldset><legend><%= legend %></legend><% for (const [value, label] of options) { %><label><input type="radio" name="pref-<%= key %>" data-pref="<%= key %>" value="<%= value %>"><span><%= label %></span></label><% } %></fieldset>
+  <% } %>
+  <h3>Au clavier</h3>
+  <dl class="keys">
+    <dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>aller à un salon, un membre ou une recherche</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>passer d’un message à l’autre, une fois dans la liste</dd>
+    <dt><kbd>R</kbd></dt><dd>répondre au message sélectionné</dd>
+    <dt><kbd>G</kbd></dt><dd>garder le message sélectionné</dd>
+    <dt><kbd>L</kbd></dt><dd>lire à voix haute à partir du message sélectionné</dd>
+    <dt><kbd>Échap</kbd></dt><dd>fermer, ou arrêter la voix</dd>
+  </dl>
+</dialog>
